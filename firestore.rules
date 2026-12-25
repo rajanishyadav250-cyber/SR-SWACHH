@@ -1,0 +1,519 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Health check document for startup connectivity validation
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedActor() {
+      return isVerifiedEmail() || (
+        isSignedIn() &&
+        request.auth.token.firebase.sign_in_provider == 'password' &&
+        request.auth.token.email is string &&
+        request.auth.token.email.matches('^[a-zA-Z0-9_\\-]+@student\\.scit\\.edu$')
+      );
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && request.auth.token.email == 'rajanishyadav250@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isVerifiedEmail() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'email', 'studentId', 'department', 'role',
+        'greenPoints', 'reportsCount', 'verifiedCount', 'completedModules',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'email', 'studentId', 'department', 'role',
+        'greenPoints', 'reportsCount', 'verifiedCount', 'completedModules',
+        'yearOfStudy', 'section', 'phone', 'residenceType', 'campusBlock',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+      data.studentId is string && data.studentId.size() <= 32 && data.studentId.matches('^[a-zA-Z0-9_\\-]*$') &&
+      data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+      data.role in ['student', 'admin'] &&
+      data.greenPoints is int && data.greenPoints >= 0 && data.greenPoints <= 1000000 &&
+      data.reportsCount is int && data.reportsCount >= 0 && data.reportsCount <= 100000 &&
+      data.verifiedCount is int && data.verifiedCount >= 0 && data.verifiedCount <= 100000 &&
+      data.completedModules is list && data.completedModules.size() <= 10 &&
+      (data.completedModules.size() == 0 || (data.completedModules[0] is string && data.completedModules[0].size() <= 64)) &&
+      (!('yearOfStudy' in data) || (data.yearOfStudy is string && data.yearOfStudy.size() <= 32)) &&
+      (!('section' in data) || (data.section is string && data.section.size() <= 24)) &&
+      (!('phone' in data) || (data.phone is string && data.phone.size() <= 20)) &&
+      (!('residenceType' in data) || data.residenceType in ['Day Scholar', 'Hosteller', 'Faculty / Staff']) &&
+      (!('campusBlock' in data) || (data.campusBlock is string && data.campusBlock.size() <= 80)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboard(data) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'studentId', 'department', 'greenPoints',
+        'reportsCount', 'verifiedCount', 'badges', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'uid', 'displayName', 'studentId', 'department', 'greenPoints',
+        'reportsCount', 'verifiedCount', 'badges', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+      data.studentId is string && data.studentId.size() <= 32 && data.studentId.matches('^[a-zA-Z0-9_\\-]*$') &&
+      data.department is string && data.department.size() >= 2 && data.department.size() <= 60 &&
+      data.greenPoints is int && data.greenPoints >= 0 && data.greenPoints <= 1000000 &&
+      data.reportsCount is int && data.reportsCount >= 0 && data.reportsCount <= 100000 &&
+      data.verifiedCount is int && data.verifiedCount >= 0 && data.verifiedCount <= 100000 &&
+      data.badges is list && data.badges.size() <= 10 &&
+      (data.badges.size() == 0 || (data.badges[0] is string && data.badges[0].size() <= 64)) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCaptureMeta(meta) {
+      return meta is map &&
+        meta.keys().hasAll(['captureSource', 'capturedAtIso', 'distanceMeters', 'geofenceStatus']) &&
+        meta.keys().hasOnly(['captureSource', 'capturedAtIso', 'distanceMeters', 'geofenceStatus']) &&
+        meta.captureSource in ['live_camera', 'device_camera_fallback'] &&
+        meta.capturedAtIso is string && meta.capturedAtIso.size() >= 10 && meta.capturedAtIso.size() <= 40 &&
+        (meta.distanceMeters is float || meta.distanceMeters is int) && meta.distanceMeters >= 0 && meta.distanceMeters <= 25000000 &&
+        meta.geofenceStatus in ['inside_campus', 'campus_demo'];
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll([
+        'id', 'reporterUid', 'reporterName', 'zone', 'title', 'description',
+        'wasteCategory', 'severity', 'lat', 'lng', 'photoDataUrl', 'aiAnalysis',
+        'status', 'resolutionNote', 'resolutionPhotoDataUrl', 'verifiedByUid',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'reporterUid', 'reporterName', 'zone', 'title', 'description',
+        'wasteCategory', 'severity', 'lat', 'lng', 'photoDataUrl', 'aiAnalysis',
+        'status', 'resolutionNote', 'resolutionPhotoDataUrl', 'verifiedByUid',
+        'createdAt', 'updatedAt', 'blockFloor', 'isEmergency', 'captureMeta',
+        'studentVerifyNote'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.reporterUid) &&
+      data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 80 &&
+      data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 80 &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 120 &&
+      data.description is string && data.description.size() <= 2000 &&
+      data.wasteCategory in ['wet', 'dry', 'sanitary', 'hazardous'] &&
+      data.severity in ['low', 'medium', 'high', 'critical'] &&
+      (data.lat is float || data.lat is int) && data.lat >= -90 && data.lat <= 90 &&
+      (data.lng is float || data.lng is int) && data.lng >= -180 && data.lng <= 180 &&
+      data.photoDataUrl is string && data.photoDataUrl.size() <= 450000 &&
+      data.aiAnalysis is string && data.aiAnalysis.size() <= 1200 &&
+      data.status in ['reported', 'assigned', 'cleaned', 'verified', 'escalated'] &&
+      data.resolutionNote is string && data.resolutionNote.size() <= 1200 &&
+      data.resolutionPhotoDataUrl is string && data.resolutionPhotoDataUrl.size() <= 450000 &&
+      data.verifiedByUid is string && data.verifiedByUid.size() <= 128 &&
+      (!('blockFloor' in data) || (data.blockFloor is string && data.blockFloor.size() <= 40)) &&
+      (!('isEmergency' in data) || data.isEmergency is bool) &&
+      (!('captureMeta' in data) || isValidCaptureMeta(data.captureMeta)) &&
+      (!('studentVerifyNote' in data) || (data.studentVerifyNote is string && data.studentVerifyNote.size() <= 1000)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBin(data) {
+      return data.keys().hasAll([
+        'id', 'name', 'zone', 'lat', 'lng', 'categories',
+        'fillLevel', 'status', 'lastEmptiedAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'name', 'zone', 'lat', 'lng', 'categories',
+        'fillLevel', 'status', 'lastEmptiedAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 80 &&
+      (data.lat is float || data.lat is int) && data.lat >= -90 && data.lat <= 90 &&
+      (data.lng is float || data.lng is int) && data.lng >= -180 && data.lng <= 180 &&
+      data.categories is list && data.categories.size() >= 1 && data.categories.size() <= 4 &&
+      data.categories[0] is string && data.categories[0].size() <= 20 &&
+      data.fillLevel is int && data.fillLevel >= 0 && data.fillLevel <= 100 &&
+      data.status in ['normal', 'nearly_full', 'overflow', 'maintenance'] &&
+      data.lastEmptiedAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidComplianceLog(data) {
+      return data.keys().hasAll([
+        'id', 'dateStr', 'wetKg', 'dryKg', 'sanitaryKg', 'hazardousKg',
+        'compostedOnSiteKg', 'compostYieldKg', 'owcStatus', 'segregationRate',
+        'loggedByUid', 'loggedByName', 'notes', 'verifiedForAudit',
+        'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'dateStr', 'wetKg', 'dryKg', 'sanitaryKg', 'hazardousKg',
+        'compostedOnSiteKg', 'compostYieldKg', 'owcStatus', 'segregationRate',
+        'loggedByUid', 'loggedByName', 'notes', 'verifiedForAudit',
+        'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.dateStr is string && data.dateStr.size() == 10 && data.dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+      (data.wetKg is float || data.wetKg is int) && data.wetKg >= 0 && data.wetKg <= 10000 &&
+      (data.dryKg is float || data.dryKg is int) && data.dryKg >= 0 && data.dryKg <= 10000 &&
+      (data.sanitaryKg is float || data.sanitaryKg is int) && data.sanitaryKg >= 0 && data.sanitaryKg <= 10000 &&
+      (data.hazardousKg is float || data.hazardousKg is int) && data.hazardousKg >= 0 && data.hazardousKg <= 10000 &&
+      (data.compostedOnSiteKg is float || data.compostedOnSiteKg is int) && data.compostedOnSiteKg >= 0 && data.compostedOnSiteKg <= 10000 &&
+      (data.compostYieldKg is float || data.compostYieldKg is int) && data.compostYieldKg >= 0 && data.compostYieldKg <= 10000 &&
+      data.owcStatus in ['operational', 'maintenance', 'offline'] &&
+      (data.segregationRate is float || data.segregationRate is int) && data.segregationRate >= 0 && data.segregationRate <= 100 &&
+      isValidId(data.loggedByUid) &&
+      data.loggedByName is string && data.loggedByName.size() >= 1 && data.loggedByName.size() <= 80 &&
+      data.notes is string && data.notes.size() <= 1500 &&
+      data.verifiedForAudit is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidReward(data) {
+      return data.keys().hasAll([
+        'id', 'userUid', 'userName', 'rewardId', 'rewardTitle',
+        'vendor', 'pointsCost', 'voucherCode', 'status', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'userUid', 'userName', 'rewardId', 'rewardTitle',
+        'vendor', 'pointsCost', 'voucherCode', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      isValidId(data.userUid) &&
+      data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 80 &&
+      isValidId(data.rewardId) &&
+      data.rewardTitle is string && data.rewardTitle.size() >= 2 && data.rewardTitle.size() <= 100 &&
+      data.vendor in ['SCIT Campus Cafe', 'SCIT Campus Bookshop'] &&
+      data.pointsCost is int && data.pointsCost >= 1 && data.pointsCost <= 10000 &&
+      data.voucherCode is string && data.voucherCode.size() >= 4 && data.voucherCode.size() <= 32 && data.voucherCode.matches('^[A-Z0-9\\-]+$') &&
+      data.status in ['active', 'redeemed'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'grantedBy', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'id', 'targetRole', 'type', 'reportId', 'zone', 'title', 'message',
+        'severity', 'actorUid', 'actorName', 'read', 'createdAt', 'updatedAt'
+      ]) && data.keys().hasOnly([
+        'id', 'targetRole', 'type', 'reportId', 'zone', 'title', 'message',
+        'severity', 'actorUid', 'actorName', 'read', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.id) &&
+      data.targetRole in ['staff', 'authority'] &&
+      data.type in ['new_report', 'uncleaned_escalation'] &&
+      isValidId(data.reportId) &&
+      data.zone is string && data.zone.size() >= 2 && data.zone.size() <= 80 &&
+      data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+      data.message is string && data.message.size() >= 3 && data.message.size() <= 320 &&
+      data.severity in ['low', 'medium', 'high', 'critical'] &&
+      isValidId(data.actorUid) &&
+      data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80 &&
+      data.read is bool &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Match Blocks
+
+    // Private User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedActor() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == userId &&
+        isOwner(userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        incoming().reportsCount == 0 &&
+        incoming().verifiedCount == 0 &&
+        incoming().greenPoints == 0 &&
+        (incoming().role == 'student' || isBootstrappedAdmin());
+      allow update: if isVerifiedActor() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().role == existing().role &&
+            incoming().verifiedCount >= existing().verifiedCount &&
+            incoming().verifiedCount <= existing().verifiedCount + 1 &&
+            incoming().greenPoints <= existing().greenPoints + 25 &&
+            incoming().reportsCount <= existing().reportsCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'studentId', 'department', 'yearOfStudy', 'section', 'phone', 'residenceType', 'campusBlock',
+              'greenPoints', 'reportsCount', 'verifiedCount', 'completedModules', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Public Campus Leaderboard (No PII)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedActor() &&
+        isValidId(userId) &&
+        isValidLeaderboard(incoming()) &&
+        incoming().uid == userId &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().greenPoints == 0 &&
+            incoming().reportsCount == 0 &&
+            incoming().verifiedCount == 0
+          )
+        );
+      allow update: if isVerifiedActor() &&
+        isValidId(userId) &&
+        isValidLeaderboard(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().verifiedCount >= existing().verifiedCount &&
+            incoming().verifiedCount <= existing().verifiedCount + 1 &&
+            incoming().greenPoints <= existing().greenPoints + 25 &&
+            incoming().reportsCount <= existing().reportsCount + 1 &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'studentId', 'department', 'greenPoints', 'reportsCount', 'verifiedCount', 'badges', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Geotagged Waste Reports & Verified-Resolution Loop
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedActor() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().id == reportId &&
+        incoming().reporterUid == request.auth.uid &&
+        incoming().status == 'reported' &&
+        incoming().verifiedByUid == '' &&
+        incoming().resolutionNote == '' &&
+        incoming().resolutionPhotoDataUrl == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedActor() &&
+        isValidId(reportId) &&
+        isValidReport(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().reporterUid == existing().reporterUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().status == 'reported' &&
+            existing().reporterUid == request.auth.uid &&
+            incoming().status == 'reported' &&
+            incoming().verifiedByUid == '' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'wasteCategory', 'severity', 'blockFloor', 'isEmergency', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().status == 'cleaned' &&
+            existing().reporterUid == request.auth.uid &&
+            incoming().status == 'verified' &&
+            incoming().verifiedByUid == existing().verifiedByUid &&
+            incoming().resolutionPhotoDataUrl == existing().resolutionPhotoDataUrl &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'studentVerifyNote', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().status in ['reported', 'assigned', 'cleaned'] &&
+            existing().reporterUid == request.auth.uid &&
+            incoming().status == 'escalated' &&
+            incoming().verifiedByUid == existing().verifiedByUid &&
+            incoming().resolutionPhotoDataUrl == existing().resolutionPhotoDataUrl &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'studentVerifyNote', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Smart Bin Stations
+    match /bins/{binId} {
+      allow get: if isSignedIn() && isValidId(binId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedEmail() &&
+        isAdmin() &&
+        isValidId(binId) &&
+        isValidBin(incoming()) &&
+        incoming().id == binId &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedActor() &&
+        isValidId(binId) &&
+        isValidBin(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            incoming().status in ['nearly_full', 'overflow'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['fillLevel', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Daily SWM 2026 Digital Compliance Logs
+    match /compliance_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedEmail() &&
+        isAdmin() &&
+        isValidId(logId) &&
+        isValidComplianceLog(incoming()) &&
+        incoming().id == logId &&
+        incoming().loggedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedEmail() &&
+        isAdmin() &&
+        isValidId(logId) &&
+        isValidComplianceLog(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // SCIT Campus Cafe & Bookshop Reward Redemptions
+    match /rewards/{redemptionId} {
+      allow get: if isSignedIn() && isValidId(redemptionId) &&
+        (resource.data.userUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.userUid == request.auth.uid || isAdmin());
+      allow create: if isVerifiedActor() &&
+        isValidId(redemptionId) &&
+        isValidReward(incoming()) &&
+        incoming().id == redemptionId &&
+        incoming().userUid == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedActor() &&
+        isValidId(redemptionId) &&
+        isValidReward(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().userUid == existing().userUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().userUid == request.auth.uid &&
+            existing().status == 'active' &&
+            incoming().status == 'redeemed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin();
+    }
+
+    // Trusted Admin Role Docs
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isBootstrappedAdmin() &&
+        isValidId(userId) &&
+        isValidAdminRole(incoming()) &&
+        incoming().uid == userId &&
+        incoming().createdAt == request.time;
+      allow delete: if isBootstrappedAdmin() && isValidId(userId);
+    }
+
+    // Real-Time Campus Notifications (Staff new-report alerts & Higher Authority uncleaned escalations)
+    match /notifications/{notifId} {
+      allow get: if isSignedIn() && isValidId(notifId);
+      allow list: if isSignedIn();
+      allow create: if isVerifiedActor() &&
+        isValidId(notifId) &&
+        isValidNotification(incoming()) &&
+        incoming().id == notifId &&
+        incoming().actorUid == request.auth.uid &&
+        incoming().read == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isSignedIn() &&
+        isValidId(notifId) &&
+        isValidNotification(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().targetRole == existing().targetRole &&
+        incoming().type == existing().type &&
+        incoming().reportId == existing().reportId &&
+        incoming().actorUid == existing().actorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']) &&
+        (isAdmin() || existing().targetRole == 'authority');
+      allow delete: if isAdmin();
+    }
+  }
+}

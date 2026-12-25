@@ -1,0 +1,389 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    overscroll-behavior-y: contain;
+    -webkit-text-size-adjust: 100%;
+    font-size: 16px;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    background-color: #F3F6F5;
+    color: #0D1714;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  html.dark,
+  html.dark body {
+    background-color: #060D0B;
+    color: #ECF2F0;
+    letter-spacing: 0.008em;
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    font-family: inherit;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    font-family: var(--font-sans);
+    letter-spacing: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Subtle architectural grid wash for light/dark headers and login canvas */
+.swachh-canvas-grid {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(5, 150, 105, 0.09), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(15, 118, 110, 0.07), transparent 40%),
+    linear-gradient(to right, rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+html.dark .swachh-canvas-grid {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.14), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(13, 148, 136, 0.1), transparent 42%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Subtle entrance settle for primary views (compositor-only) */
+@keyframes swachh-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.swachh-rise {
+  animation: swachh-rise 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.swachh-card-hover {
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.swachh-card-hover:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+/* Futuristic Command Palette entrance (compositor-only) */
+@keyframes swachh-palette-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.swachh-palette-pop {
+  animation: swachh-palette-pop 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Optical AI Scanner laser sweep (compositor-only transform) */
+@keyframes swachh-scan-sweep {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(0, 0%, 0);
+  }
+  15% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 100%, 0);
+  }
+}
+
+.swachh-scan-sweep {
+  animation: swachh-scan-sweep 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  will-change: transform, opacity;
+}
+
+/* Subtle glass shimmer border on active futuristic panels */
+@keyframes swachh-radar-ring {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+.swachh-radar-ring {
+  animation: swachh-radar-ring 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swachh-rise,
+  .swachh-palette-pop,
+  .swachh-scan-sweep,
+  .swachh-radar-ring {
+    animation: none;
+  }
+  .swachh-card-hover:hover {
+    transform: none;
+  }
+}
+
+
+/* Celebratory Green Points badge & reward animations (compositor-only) */
+@keyframes celebration-confetti-burst {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.35);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(calc(var(--cx) * 0.45), calc(var(--cy) * 0.55), 0)
+      rotate(calc(var(--rot) * 0.3)) scale(var(--scale, 1));
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(var(--cx), calc(var(--cy) + 60px), 0)
+      rotate(calc(var(--rot) * 0.8)) scale(var(--scale, 1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(calc(var(--cx) * 1.18), calc(var(--cy) + 230px), 0)
+      rotate(var(--rot)) scale(calc(var(--scale, 1) * 0.85));
+  }
+}
+
+@keyframes celebration-confetti-fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -12vh, 0) rotate(0deg) scale(0.9);
+  }
+  10% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--sway, 36px), 108vh, 0) rotate(var(--rot, 540deg))
+      scale(0.8);
+  }
+}
+
+@keyframes celebration-card-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.76);
+  }
+  52% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.05);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(0, 1px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes celebration-icon-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-18deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.22) rotate(8deg);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(0.94) rotate(-3deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes celebration-ring-pulse {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.82);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@keyframes celebration-item-scale {
+  0% {
+    transform: scale(1);
+  }
+  32% {
+    transform: scale(1.08);
+  }
+  58% {
+    transform: scale(0.97);
+  }
+  80% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes celebration-points-bump {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.18);
+  }
+  70% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes celebration-drain {
+  0% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+.celebration-confetti-burst-piece {
+  animation: celebration-confetti-burst var(--dur, 1.8s)
+    cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s) forwards;
+  will-change: transform, opacity;
+}
+
+.celebration-confetti-fall-piece {
+  animation: celebration-confetti-fall var(--dur, 3.2s)
+    cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) forwards;
+  will-change: transform, opacity;
+}
+
+.celebration-card-pop {
+  animation: celebration-card-pop 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.celebration-icon-pop {
+  animation: celebration-icon-pop 640ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
+  will-change: transform, opacity;
+}
+
+.celebration-ring-pulse {
+  animation: celebration-ring-pulse 950ms cubic-bezier(0.16, 1, 0.3, 1) 120ms
+    forwards;
+  will-change: transform, opacity;
+}
+
+.celebration-item-scale {
+  animation: celebration-item-scale 680ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
+.celebration-points-bump {
+  display: inline-block;
+  animation: celebration-points-bump 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
+.celebration-drain {
+  transform-origin: left center;
+  animation: celebration-drain var(--drain-ms, 5200ms) linear forwards;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration-confetti-burst-piece,
+  .celebration-confetti-fall-piece,
+  .celebration-ring-pulse {
+    display: none;
+  }
+
+  .celebration-card-pop,
+  .celebration-icon-pop,
+  .celebration-item-scale,
+  .celebration-points-bump,
+  .celebration-drain {
+    animation: none;
+  }
+}
+

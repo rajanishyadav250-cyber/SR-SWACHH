@@ -1,0 +1,6 @@
+{
+  "name": "SR SWACHH",
+  "description": "SR SWACHH — Smart College Cleanliness Management, AI waste detection, geotagged reporting, and verified cleanup tracking for SCITR Khammam.",
+  "requestFramePermissions": ["geolocation", "camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

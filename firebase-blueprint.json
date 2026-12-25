@@ -1,0 +1,646 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile, role assignment, and Green Points state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin"]
+        },
+        "greenPoints": {
+          "type": "integer"
+        },
+        "reportsCount": {
+          "type": "integer"
+        },
+        "verifiedCount": {
+          "type": "integer"
+        },
+        "completedModules": {
+          "type": "array"
+        },
+        "yearOfStudy": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "section": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "residenceType": {
+          "type": "string",
+          "enum": ["Day Scholar", "Hosteller", "Faculty / Staff"]
+        },
+        "campusBlock": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "studentId",
+        "department",
+        "role",
+        "greenPoints",
+        "reportsCount",
+        "verifiedCount",
+        "completedModules",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public campus leaderboard summary without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "studentId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "department": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "greenPoints": {
+          "type": "integer"
+        },
+        "reportsCount": {
+          "type": "integer"
+        },
+        "verifiedCount": {
+          "type": "integer"
+        },
+        "badges": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "studentId",
+        "department",
+        "greenPoints",
+        "reportsCount",
+        "verifiedCount",
+        "badges",
+        "updatedAt"
+      ]
+    },
+    "WasteReport": {
+      "title": "WasteReport",
+      "description": "Geotagged waste report tracking the verified-resolution loop.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "wasteCategory": {
+          "type": "string",
+          "enum": ["wet", "dry", "sanitary", "hazardous"]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "photoDataUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "aiAnalysis": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["reported", "assigned", "cleaned", "verified", "escalated"]
+        },
+        "blockFloor": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "isEmergency": {
+          "type": "boolean"
+        },
+        "captureMeta": {
+          "type": "object",
+          "properties": {
+            "captureSource": {
+              "type": "string",
+              "enum": ["live_camera", "device_camera_fallback"]
+            },
+            "capturedAtIso": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "distanceMeters": {
+              "type": "number"
+            },
+            "geofenceStatus": {
+              "type": "string",
+              "enum": ["inside_campus", "campus_demo"]
+            }
+          }
+        },
+        "studentVerifyNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "resolutionNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "resolutionPhotoDataUrl": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "verifiedByUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "reporterUid",
+        "reporterName",
+        "zone",
+        "title",
+        "description",
+        "wasteCategory",
+        "severity",
+        "lat",
+        "lng",
+        "photoDataUrl",
+        "aiAnalysis",
+        "status",
+        "resolutionNote",
+        "resolutionPhotoDataUrl",
+        "verifiedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BinStation": {
+      "title": "BinStation",
+      "description": "Smart waste bin station on campus with GPS coordinates and fill level.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "categories": {
+          "type": "array"
+        },
+        "fillLevel": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["normal", "nearly_full", "overflow", "maintenance"]
+        },
+        "lastEmptiedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "zone",
+        "lat",
+        "lng",
+        "categories",
+        "fillLevel",
+        "status",
+        "lastEmptiedAt",
+        "updatedAt"
+      ]
+    },
+    "ComplianceLog": {
+      "title": "ComplianceLog",
+      "description": "Daily SWM 2026 Bulk Waste Generator compliance logbook entry.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateStr": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "wetKg": {
+          "type": "number"
+        },
+        "dryKg": {
+          "type": "number"
+        },
+        "sanitaryKg": {
+          "type": "number"
+        },
+        "hazardousKg": {
+          "type": "number"
+        },
+        "compostedOnSiteKg": {
+          "type": "number"
+        },
+        "compostYieldKg": {
+          "type": "number"
+        },
+        "owcStatus": {
+          "type": "string",
+          "enum": ["operational", "maintenance", "offline"]
+        },
+        "segregationRate": {
+          "type": "number"
+        },
+        "loggedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "loggedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "verifiedForAudit": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "dateStr",
+        "wetKg",
+        "dryKg",
+        "sanitaryKg",
+        "hazardousKg",
+        "compostedOnSiteKg",
+        "compostYieldKg",
+        "owcStatus",
+        "segregationRate",
+        "loggedByUid",
+        "loggedByName",
+        "notes",
+        "verifiedForAudit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RewardRedemption": {
+      "title": "RewardRedemption",
+      "description": "SCIT Campus Cafe & Bookshop reward voucher redemption record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "rewardId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rewardTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "vendor": {
+          "type": "string",
+          "enum": ["SCIT Campus Cafe", "SCIT Campus Bookshop"]
+        },
+        "pointsCost": {
+          "type": "integer"
+        },
+        "voucherCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "redeemed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userUid",
+        "userName",
+        "rewardId",
+        "rewardTitle",
+        "vendor",
+        "pointsCost",
+        "voucherCode",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted admin role marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    },
+    "CampusNotification": {
+      "title": "CampusNotification",
+      "description": "Real-time campus waste alerts sent to staff on new student reports and to higher authority when cleaning staff fails to clean.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetRole": {
+          "type": "string",
+          "enum": ["staff", "authority"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["new_report", "uncleaned_escalation"]
+        },
+        "reportId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "zone": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 320
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"]
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "targetRole",
+        "type",
+        "reportId",
+        "zone",
+        "title",
+        "message",
+        "severity",
+        "actorUid",
+        "actorName",
+        "read",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles with role and Green Points state."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public campus leaderboard entries without PII."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/WasteReport" },
+      "description": "Geotagged waste reports and verified-resolution loop records."
+    },
+    "/bins/{binId}": {
+      "schema": { "$ref": "#/entities/BinStation" },
+      "description": "Campus smart bin stations with GPS location and fill levels."
+    },
+    "/compliance_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ComplianceLog" },
+      "description": "Daily SWM 2026 Bulk Waste Generator compliance logs."
+    },
+    "/rewards/{redemptionId}": {
+      "schema": { "$ref": "#/entities/RewardRedemption" },
+      "description": "SCIT Student Cafe & Bookshop reward redemptions."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted admin role assignment documents."
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/CampusNotification" },
+      "description": "Real-time notifications for staff on new reports and for higher authority on uncleaned escalations."
+    }
+  }
+}
